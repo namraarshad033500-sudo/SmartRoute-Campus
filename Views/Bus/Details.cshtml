@@ -1,0 +1,42 @@
+﻿@model SmartRouteCampus.Models.Bus
+
+@{
+    ViewData["Title"] = "Bus Details";
+}
+
+<div class="container py-4">
+
+    <h2 class="fw-bold mb-4">Bus Details</h2>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <p><strong>Bus ID:</strong> @Model.Id</p>
+            <p><strong>Registration Number:</strong> @Model.BusNumber</p>
+            <p><strong>Route:</strong> @Model.Route</p>
+            <p><strong>Capacity:</strong> @Model.Capacity</p>
+            <p><strong>Latitude:</strong> @Model.Latitude</p>
+            <p><strong>Longitude:</strong> @Model.Longitude</p>
+
+            <p>
+                <strong>Status:</strong>
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Inactive</span>
+                }
+            </p>
+
+            <a asp-action="Edit" asp-route-id="@Model.Id"
+               class="btn btn-primary">Edit</a>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Back to List
+            </a>
+
+        </div>
+    </div>
+</div>

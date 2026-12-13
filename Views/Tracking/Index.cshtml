@@ -1,0 +1,466 @@
+﻿@model IEnumerable<SmartRouteCampus.Models.Bus>
+
+@{
+    ViewData["Title"] = "Live Bus Tracking";
+}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+    .tracking-wrapper {
+        padding: 24px;
+    }
+
+    .tracking-header {
+        margin-bottom: 22px;
+    }
+
+        .tracking-header h2 {
+            font-weight: 750;
+            color: #172554;
+        }
+
+    .tracking-panel {
+        background: white;
+        border: 1px solid #e5eaf1;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.04);
+    }
+
+    #map {
+        height: 590px;
+        width: 100%;
+        border-radius: 14px;
+        z-index: 1;
+    }
+
+    .bus-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+        gap: 12px;
+    }
+
+    .bus-item {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 13px;
+        cursor: pointer;
+        background: #fff;
+        transition: .2s;
+    }
+
+        .bus-item:hover,
+        .bus-item.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .bus-item.inactive {
+            opacity: 0.6;
+            background: #f8fafc;
+        }
+
+    .bus-marker-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform: translateY(-12px);
+    }
+
+    .bus-label {
+        background: #1e293b;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 8px;
+        white-space: nowrap;
+        margin-bottom: 3px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        border: 1px solid #ffffff;
+    }
+
+    .bus-marker {
+        background: #2563eb;
+        color: white;
+        border: 3px solid white;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        box-shadow: 0 3px 10px #64748b;
+    }
+
+        .bus-marker.inactive-marker {
+            background: #94a3b8 !important;
+            opacity: 0.7;
+        }
+
+    .route-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 14px;
+        font-size: 13px;
+    }
+
+    .legend-dot {
+        display: inline-block;
+        height: 11px;
+        width: 11px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+
+    .info-value {
+        font-weight: 650;
+        color: #172554;
+    }
+
+    .tracking-stat {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 15px;
+        height: 100%;
+    }
+
+    @@media(max-width:768px) {
+        .tracking-wrapper {
+            padding: 12px;
+        }
+
+        #map {
+            height: 430px;
+        }
+    }
+</style>
+
+<div class="tracking-wrapper">
+    <div class="tracking-header">
+        <h2>Live Bus Tracking</h2>
+        <p class="text-muted">NUML Campus Transportation - Database Synchronized Tracking</p>
+    </div>
+
+    <div class="tracking-panel">
+        <div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Campus Bus Routes</h5>
+                <small class="text-muted">Select a bus to view details. Inactive buses stay stopped.</small>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-primary" type="button" onclick="showAllBuses()">Show All Buses</button>
+                <button class="btn btn-outline-secondary" type="button" onclick="toggleSimulation()" id="simulationButton">Pause Movement</button>
+            </div>
+        </div>
+        <div class="bus-list" id="busList">
+            <div class="text-muted">Loading buses...</div>
+        </div>
+    </div>
+
+    <div class="tracking-panel">
+        <div class="row g-3">
+            <div class="col-md-3 col-6">
+                <div class="tracking-stat">
+                    <small class="text-muted">Total Buses</small>
+                    <h3 id="totalBuses" class="fw-bold mb-0">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="tracking-stat">
+                    <small class="text-muted">Routes Loaded</small>
+                    <h3 id="routesLoaded" class="fw-bold mb-0">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="tracking-stat">
+                    <small class="text-muted">Moving Buses</small>
+                    <h3 id="movingBuses" class="fw-bold mb-0">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="tracking-stat">
+                    <small class="text-muted">Simulation</small>
+                    <h3 class="fw-bold mb-0 text-success" id="simulationStatus">Active</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tracking-panel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Live Route Map</h5>
+                <small class="text-muted" id="mapStatus">Loading route information...</small>
+            </div>
+        </div>
+        <div id="map"></div>
+        <div class="route-legend">
+            <span><span class="legend-dot" style="background:#16a34a"></span> Starting Point (NUML)</span>
+            <span><span class="legend-dot" style="background:#dc2626"></span> Destination</span>
+            <span>🚌 Active Bus</span>
+            <span><span class="legend-dot" style="background:#94a3b8"></span> Inactive Bus</span>
+        </div>
+    </div>
+
+    <div class="tracking-panel">
+        <h5 class="fw-bold mb-3">Selected Bus Information</h5>
+        <div class="row g-3">
+            <div class="col-md-3 col-6"><small class="text-muted">Bus Number</small><div id="infoBus" class="info-value">Not selected</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Assigned Route</small><div id="infoRoute" class="info-value">--</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Starting Point</small><div id="infoStart" class="info-value">--</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Destination</small><div id="infoEnd" class="info-value">--</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Capacity</small><div id="infoCapacity" class="info-value">--</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Status</small><div id="infoStatus" class="info-value">--</div></div>
+            <div class="col-md-3 col-6"><small class="text-muted">Last Location</small><div id="infoLocation" class="info-value">--</div></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map("map").setView([33.6666, 73.0480], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+    }).addTo(map);
+
+    // Fix grey/unloaded map tiles
+    setTimeout(() => {
+        map.invalidateSize();
+    }, 300);
+
+    const routeColors = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#475569"];
+
+    const dbBuses = @Html.Raw(Json.Serialize(Model));
+
+    const sampleRoutes = [
+        [[33.6666, 73.0480], [33.6844, 73.0479], [33.7077, 73.0501], [33.7297, 73.0746]],
+        [[33.6666, 73.0480], [33.6750, 73.0250], [33.6680, 73.0010], [33.6695, 72.9980]],
+        [[33.6666, 73.0480], [33.6480, 73.0550], [33.6200, 73.0600], [33.5973, 73.0515]],
+        [[33.6666, 73.0480], [33.6650, 73.0650], [33.6685, 73.0750]],
+        [[33.6666, 73.0480], [33.6300, 73.0900], [33.5900, 73.1300], [33.5720, 73.1450]],
+        [[33.6666, 73.0480], [33.6000, 73.0800], [33.5500, 73.1000], [33.5220, 73.0950]],
+        [[33.6666, 73.0480], [33.7100, 73.0900], [33.7350, 73.1400], [33.7450, 73.1800]],
+        [[33.6666, 73.0480], [33.6800, 73.0350], [33.6890, 73.0320]]
+    ];
+
+    const dummyBusesData = dbBuses.map((dbBus, index) => {
+        const coords = sampleRoutes[index % sampleRoutes.length];
+        const activeStatus = dbBus.IsActive !== undefined ? dbBus.IsActive : (dbBus.isActive !== undefined ? dbBus.isActive : true);
+
+        return {
+            busId: dbBus.id || dbBus.Id,
+            busNumber: dbBus.busNumber || dbBus.BusNumber || ("Bus 0" + (index + 1)),
+            routeName: dbBus.route || dbBus.Route || (dbBus.busRoute ? dbBus.busRoute.routeName : ("Route " + (index + 1))),
+            startPoint: dbBus.busRoute && dbBus.busRoute.startPoint ? dbBus.busRoute.startPoint : "NUML Main Campus (H-9)",
+            endPoint: dbBus.busRoute && dbBus.busRoute.endPoint ? dbBus.busRoute.endPoint : "Destination",
+            capacity: dbBus.capacity || dbBus.Capacity || 50,
+            isActive: activeStatus,
+            coordinates: coords,
+            stops: []
+        };
+    });
+
+    let buses = [];
+    let busStates = [];
+    let selectedBusId = null;
+    let simulationRunning = true;
+    const busList = document.getElementById("busList");
+
+    function initDummyBuses() {
+        buses = dummyBusesData;
+        document.getElementById("totalBuses").textContent = buses.length;
+        renderBusList();
+
+        let movingCount = 0;
+
+        buses.forEach((bus, index) => {
+            const color = bus.isActive ? routeColors[index % routeColors.length] : "#94a3b8";
+            const coordinates = bus.coordinates;
+
+            const line = L.polyline(coordinates, {
+                color: bus.isActive ? color : "#cbd5e1",
+                weight: bus.isActive ? 5 : 3,
+                opacity: bus.isActive ? 0.75 : 0.4
+            }).addTo(map);
+
+            const start = coordinates[0];
+            const end = coordinates[coordinates.length - 1];
+
+            L.circleMarker(start, { radius: 8, color: "#15803d", fillColor: "#22c55e", fillOpacity: 1 }).addTo(map).bindTooltip("Start: " + bus.startPoint);
+            L.circleMarker(end, { radius: 8, color: "#b91c1c", fillColor: "#ef4444", fillOpacity: 1 }).addTo(map).bindTooltip("End: " + bus.endPoint);
+
+            const markerClass = bus.isActive ? "bus-marker" : "bus-marker inactive-marker";
+            const customBusIcon = L.divIcon({
+                className: "",
+                html: `<div class="bus-marker-container">
+                               <div class="bus-label">${bus.busNumber} ${!bus.isActive ? '(Off)' : ''}</div>
+                               <div class="${markerClass}" style="background:${bus.isActive ? color : ''};">🚌</div>
+                           </div>`,
+                iconSize: [60, 56],
+                iconAnchor: [30, 38]
+            });
+
+            const marker = L.marker(start, { icon: customBusIcon }).addTo(map);
+            marker.bindPopup(`<b>${bus.busNumber}</b><br>${bus.routeName}<br>Status: <b>${bus.isActive ? 'Active' : 'Inactive'}</b>`);
+
+            if (bus.isActive) movingCount++;
+
+            busStates.push({
+                bus: bus,
+                coordinates: coordinates,
+                marker: marker,
+                line: line,
+                start: start,
+                end: end,
+                progress: 0,
+                speed: 0.0012 + (index % 4) * 0.0002,
+                color: color,
+                distance: calculateTotalDistance(coordinates)
+            });
+        });
+
+        document.getElementById("routesLoaded").textContent = buses.length;
+        document.getElementById("movingBuses").textContent = movingCount;
+        document.getElementById("mapStatus").textContent = movingCount + " active buses moving, " + (buses.length - movingCount) + " inactive.";
+        showAllBuses();
+    }
+
+    function renderBusList() {
+        busList.innerHTML = "";
+        buses.forEach(bus => {
+            const card = document.createElement("div");
+            card.className = bus.isActive ? "bus-item" : "bus-item inactive";
+            card.dataset.busId = bus.busId;
+
+            const heading = document.createElement("div");
+            heading.className = "fw-bold d-flex justify-content-between align-items-center";
+            heading.innerHTML = `<span>🚌 ${bus.busNumber}</span> <span class="badge ${bus.isActive ? 'bg-success' : 'bg-secondary'}" style="font-size:10px;">${bus.isActive ? 'Active' : 'Inactive'}</span>`;
+
+            const route = document.createElement("small");
+            route.className = "text-muted d-block mt-1";
+            route.textContent = bus.routeName;
+
+            card.appendChild(heading);
+            card.appendChild(route);
+            card.addEventListener("click", () => selectBus(bus.busId));
+            busList.appendChild(card);
+        });
+    }
+
+    function calculateTotalDistance(points) {
+        let total = 0;
+        for (let i = 1; i < points.length; i++) {
+            total += map.distance(points[i - 1], points[i]);
+        }
+        return total;
+    }
+
+    function getPositionOnRoute(state) {
+        const targetDistance = state.progress * state.distance;
+        let travelled = 0;
+        for (let i = 1; i < state.coordinates.length; i++) {
+            const start = state.coordinates[i - 1];
+            const end = state.coordinates[i];
+            const segmentDistance = map.distance(start, end);
+            if (travelled + segmentDistance >= targetDistance) {
+                const fraction = segmentDistance === 0 ? 0 : (targetDistance - travelled) / segmentDistance;
+                return [
+                    start[0] + (end[0] - start[0]) * fraction,
+                    start[1] + (end[1] - start[1]) * fraction
+                ];
+            }
+            travelled += segmentDistance;
+        }
+        return state.end;
+    }
+
+    function moveBuses() {
+        if (!simulationRunning) return;
+
+        busStates.forEach(state => {
+            // Agar bus inactive hai toh move nahi karegi, apni jagah ruki rahegi
+            if (!state.bus.isActive) return;
+
+            state.progress += state.speed;
+            if (state.progress >= 1) state.progress = 0;
+
+            const position = getPositionOnRoute(state);
+            state.marker.setLatLng(position);
+
+            if (selectedBusId === state.bus.busId) {
+                document.getElementById("infoLocation").textContent = position[0].toFixed(5) + ", " + position[1].toFixed(5);
+            }
+        });
+    }
+
+    function selectBus(busId) {
+        selectedBusId = Number(busId);
+        const state = busStates.find(item => item.bus.busId === selectedBusId);
+        if (!state) return;
+
+        busStates.forEach(item => {
+            const selected = item.bus.busId === selectedBusId;
+            item.line.setStyle({ weight: selected ? 8 : 4, opacity: selected ? 1 : 0.35 });
+            item.marker.setZIndexOffset(selected ? 1000 : 0);
+        });
+
+        document.querySelectorAll(".bus-item").forEach(card => {
+            card.classList.toggle("selected", Number(card.dataset.busId) === selectedBusId);
+        });
+
+        const bus = state.bus;
+        document.getElementById("infoBus").textContent = bus.busNumber;
+        document.getElementById("infoRoute").textContent = bus.routeName;
+        document.getElementById("infoStart").textContent = bus.startPoint;
+        document.getElementById("infoEnd").textContent = bus.endPoint;
+        document.getElementById("infoCapacity").textContent = bus.capacity + " Seats";
+        document.getElementById("infoStatus").textContent = bus.isActive ? "Active - Moving" : "Inactive (Stopped)";
+
+        const position = getPositionOnRoute(state);
+        document.getElementById("infoLocation").textContent = position[0].toFixed(5) + ", " + position[1].toFixed(5);
+
+        map.fitBounds(state.line.getBounds(), { padding: [50, 50] });
+        state.marker.openPopup();
+    }
+
+    function showAllBuses() {
+        selectedBusId = null;
+        busStates.forEach(state => {
+            state.line.setStyle({ weight: state.bus.isActive ? 5 : 3, opacity: state.bus.isActive ? 0.75 : 0.4 });
+            state.marker.setZIndexOffset(0);
+        });
+
+        document.querySelectorAll(".bus-item").forEach(card => card.classList.remove("selected"));
+
+        document.getElementById("infoBus").textContent = "All Buses";
+        document.getElementById("infoRoute").textContent = "NUML Routes Fleet";
+        document.getElementById("infoStart").textContent = "NUML Main Campus (H-9)";
+        document.getElementById("infoEnd").textContent = "Various Destinations";
+        document.getElementById("infoCapacity").textContent = "--";
+        document.getElementById("infoStatus").textContent = "Simulation Active";
+        document.getElementById("infoLocation").textContent = "Check individual buses";
+
+        const allPoints = [];
+        busStates.forEach(state => allPoints.push(...state.coordinates));
+        if (allPoints.length) {
+            map.fitBounds(L.latLngBounds(allPoints), { padding: [40, 40] });
+        }
+    }
+
+    function toggleSimulation() {
+        simulationRunning = !simulationRunning;
+        document.getElementById("simulationButton").textContent = simulationRunning ? "Pause Movement" : "Resume Movement";
+        document.getElementById("simulationStatus").textContent = simulationRunning ? "Active" : "Paused";
+        document.getElementById("simulationStatus").className = simulationRunning ? "fw-bold mb-0 text-success" : "fw-bold mb-0 text-warning";
+    }
+
+    setInterval(moveBuses, 100);
+    initDummyBuses();
+</script>

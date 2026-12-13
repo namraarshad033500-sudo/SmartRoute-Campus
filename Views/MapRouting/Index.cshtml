@@ -1,0 +1,114 @@
+﻿@model IEnumerable<SmartRouteCampus.Models.Bus>
+
+@{
+    ViewData["Title"] = "Alternative Bus Routes";
+    var activeCount = Model?.Count() ?? 0;
+}
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- Breadcrumb & Header -->
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small text-muted">
+                <li class="breadcrumb-item">Smart Route Campus</li>
+                <li class="breadcrumb-item active">Alternative Bus Routes</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold text-dark mb-0">Alternative Bus Routes</h2>
+    </div>
+
+    <!-- Title & Subtitle -->
+    <div class="mb-4">
+        <h3 class="fw-bold text-dark mb-1">Traffic-Based Alternative Routes</h3>
+        <p class="text-muted small mb-0">Compare main campus routes with recommended alternative routes for currently active buses.</p>
+    </div>
+
+    <!-- Fleet Alternative Routes Grid -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h5 class="fw-bold text-dark mb-1">Active Fleet Alternative Route Suggestions</h5>
+                <p class="text-muted small mb-0">Recommended backup routes to avoid peak-hour traffic congestion.</p>
+            </div>
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold">
+                @activeCount Active @(activeCount == 1 ? "Bus" : "Buses")
+            </span>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="row g-4">
+                @foreach (var bus in Model)
+                {
+                    <div class="col-md-6">
+                        <div class="border rounded-4 p-3 h-100 bg-light bg-opacity-50">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold text-dark fs-6">
+                                    <i class="bi bi-bus-front-fill text-primary me-2"></i>Bus @bus.BusNumber <span class="text-muted fw-normal small">(#@bus.Id)</span>
+                                </span>
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Active</span>
+                            </div>
+
+                            <div class="small text-muted mb-2">
+                                <strong>Main Route:</strong>
+                                @if (bus.AssignedRoute != null)
+                                {
+                                    <span>@bus.AssignedRoute.RouteName (@bus.AssignedRoute.StartPoint → @bus.AssignedRoute.EndPoint)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">No Route Assigned</span>
+                                }
+                            </div>
+
+                            <div class="p-2 px-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 text-dark small">
+                                <i class="bi bi-sign-turn-right-fill text-warning me-1"></i>
+                                <strong>Alternative:</strong>
+                                @switch (bus.Id)
+                                {
+                                    case 1005:
+                                        <span>Via Srinagar Highway & G-7/G-8 Bypass</span>
+                                        break;
+                                    case 1006:
+                                        <span>Via Kashmir Highway & G-10 Service Road</span>
+                                        break;
+                                    case 1007:
+                                        <span>Via Peshawar Road & Faizabad Interchange</span>
+                                        break;
+                                    case 1008:
+                                        <span>Via Faizabad & I-8/4 Expressway</span>
+                                        break;
+                                    case 1009:
+                                        <span>Via Expressway & Khanna Bridge</span>
+                                        break;
+                                    case 1010:
+                                        <span>Via GT Road & Soan River Bridge</span>
+                                        break;
+                                    case 1011:
+                                        <span>Via Murree Road & Diplomatic Enclave Bypass</span>
+                                        break;
+                                    case 1012:
+                                        <span>Via 9th Avenue & G-8 Markaz</span>
+                                        break;
+                                    default:
+                                        <span>Via Standard Expressway / Srinagar Highway Bypass</span>
+                                        break;
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-bus-front fs-1 text-muted mb-2 d-block"></i>
+                <h6 class="fw-bold text-dark">No Active Buses Found</h6>
+                <p class="text-muted small mb-0">Currently there are no active buses running on any route.</p>
+            </div>
+        }
+    </div>
+
+</div>

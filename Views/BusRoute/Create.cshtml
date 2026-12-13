@@ -1,0 +1,35 @@
+﻿@model SmartRouteCampus.Models.BusRoute
+
+<div class="container mt-4">
+
+    <h2>Add New Route</h2>
+
+    <form asp-action="Create" method="post">
+
+        <div class="mb-3">
+            <label asp-for="RouteName"></label>
+            <input asp-for="RouteName" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="StartPoint"></label>
+            <input asp-for="StartPoint" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="EndPoint"></label>
+            <input asp-for="EndPoint" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Stops"></label>
+            <textarea asp-for="Stops" class="form-control"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-success">Save Route</button>
+
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+
+    </form>
+
+</div>

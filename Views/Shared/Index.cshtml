@@ -1,0 +1,55 @@
+﻿@{
+    ViewData["Title"] = "Student Dashboard";
+}
+
+<div class="container mt-4">
+
+    <h2>🎓 Student Transportation Dashboard</h2>
+
+    <p class="text-muted">Welcome to SmartRoute Campus</p>
+
+    <div class="row mt-4">
+
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm p-3">
+                <h5>🚌 Assigned Bus</h5>
+                <h3 class="text-primary">@ViewBag.AssignedBus</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm p-3">
+                <h5>⏱️ Estimated Arrival</h5>
+                <h3 class="text-success">@ViewBag.ETA</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm p-3">
+                <h5>🧑‍✈️ Driver Name</h5>
+                <h4>@ViewBag.DriverName</h4>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm p-3">
+                <h5>📞 Driver Contact</h5>
+                <h4>@ViewBag.DriverPhone</h4>
+            </div>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <div class="card shadow-sm p-3">
+                <h5>📍 Current Bus Location</h5>
+                <p>@ViewBag.CurrentLocation</p>
+            </div>
+        </div>
+
+    </div>
+
+    <a asp-controller="Tracking" asp-action="Index"
+       class="btn btn-primary">
+        Track My Bus
+    </a>
+
+</div>

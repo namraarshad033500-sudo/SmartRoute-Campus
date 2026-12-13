@@ -1,0 +1,37 @@
+﻿@model SmartRouteCampus.Models.BusAlert
+
+@{
+    ViewData["Title"] = "Create Bus Alert";
+}
+
+<div class="container-fluid p-4">
+    <div class="mb-4">
+        <h2 class="fw-bold text-dark mb-1">Create Driver Alert</h2>
+        <p class="text-muted mb-0">Select an already saved driver to send an alert or notification.</p>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width: 650px;">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="DriverId" class="form-label fw-bold">Select Saved Driver</label>
+                <select asp-for="DriverId" class="form-select" asp-items="ViewBag.Drivers">
+                    <option value="">-- Select a Driver --</option>
+                </select>
+                <span asp-validation-for="DriverId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Message" class="form-label fw-bold">Alert Message</label>
+                <textarea asp-for="Message" class="form-control" rows="4" placeholder="Enter alert details for this driver..."></textarea>
+                <span asp-validation-for="Message" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <a asp-action="Index" class="btn btn-light px-4">Back to Alerts</a>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">Send Alert</button>
+            </div>
+        </form>
+    </div>
+</div>

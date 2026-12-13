@@ -1,0 +1,14 @@
+﻿@model SmartRouteCampus.Models.BusRoute
+
+<div class="container mt-4">
+
+    <h2>Route Details</h2>
+
+    <p><strong>Route:</strong> @Model.RouteName</p>
+    <p><strong>Start:</strong> @Model.StartPoint</p>
+    <p><strong>End:</strong> @Model.EndPoint</p>
+    <p><strong>Stops:</strong> @Model.Stops</p>
+
+    <a asp-action="Index" class="btn btn-secondary">Back</a>
+
+</div>

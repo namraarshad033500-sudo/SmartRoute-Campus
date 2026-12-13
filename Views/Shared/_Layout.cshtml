@@ -1,0 +1,149 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var userRole = Context.Session.GetString("UserRole") ?? "Student";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Smart Route Campus</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Left Sidebar -->
+            <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse p-3">
+                <div class="d-flex align-items-center justify-content-between mb-4 px-2 pt-2">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded-3 p-2 me-2 shadow-sm">
+                            <i class="bi bi-bus-front-fill fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-white fw-bold mb-0">SmartRoute</h5>
+                            <small class="text-secondary" style="font-size: 0.72rem;">NUML Transit System</small>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-light d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <hr class="border-secondary opacity-25 mb-4">
+
+                @if (userRole == "Admin")
+                {
+                    <small class="text-uppercase text-secondary fw-bold px-3 mb-2 d-block" style="font-size: 0.7rem; letter-spacing: 1px;">Administration</small>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Admin")">
+                                <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Bus")">
+                                <i class="bi bi-bus-front"></i> Bus Management
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "BusDriver")">
+                                <i class="bi bi-person-vcard-fill"></i> Driver Management
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "BusRoute")">
+                                <i class="bi bi-signpost-2-fill"></i> Route Management
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Tracking")">
+                                <i class="bi bi-geo-alt-fill"></i> Live Bus Tracking
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "MapRouting")">
+                                <i class="bi bi-map-fill"></i> Route Planner
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "BusAlert")">
+                                <i class="bi bi-bell-fill"></i> Alerts & Notifications
+                            </a>
+                        </li>
+                    </ul>
+                }
+
+                @if (userRole == "Student")
+                {
+                    <small class="text-uppercase text-secondary fw-bold px-3 mb-2 d-block" style="font-size: 0.7rem; letter-spacing: 1px;">Student Access</small>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Student")">
+                                <i class="bi bi-mortarboard-fill"></i> Student Portal
+                            </a>
+                        </li>
+                    </ul>
+                }
+
+                <hr class="border-secondary opacity-25 my-4">
+
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="@Url.Action("Logout", "Account")">
+                            <i class="bi bi-box-arrow-left"></i> Switch Portal
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-4 py-4">
+                <!-- Top Header -->
+                <header class="d-flex justify-content-between align-items-center bg-white rounded-4 p-3 mb-4 shadow-sm">
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-light d-md-none me-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu">
+                            <i class="bi bi-list fs-4"></i>
+                        </button>
+                        <div>
+                            <span class="text-muted small d-block">Smart Route Campus / @ViewData["Title"]</span>
+                            <h4 class="fw-bold mb-0">@ViewData["Title"]</h4>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        @if (userRole == "Admin")
+                        {
+                            <a href="@Url.Action("Index", "BusAlert")" class="btn btn-light rounded-circle position-relative">
+                                <i class="bi bi-bell text-primary"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                            </a>
+                        }
+                        <div class="d-flex align-items-center bg-light rounded-pill px-3 py-1">
+                            <i class="bi bi-person-circle text-primary fs-4 me-2"></i>
+                            <div class="d-none d-sm-block text-start">
+                                <div class="fw-bold small lh-1">@userRole</div>
+                                <small class="text-muted" style="font-size: 0.7rem;">NUML Islamabad</small>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Page Content -->
+                @RenderBody()
+
+                <footer class="text-center text-muted small mt-5 pt-3 border-top">
+                    &copy; 2026 Smart Route Campus | University Transportation System
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

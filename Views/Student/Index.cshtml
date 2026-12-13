@@ -1,0 +1,209 @@
+﻿@{
+    ViewData["Title"] = "Student Portal";
+}
+
+<div id="busEntrySection" class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
+    <div class="modern-card text-center p-4 p-md-5 shadow-sm" style="max-width: 440px; width: 100%;">
+        <div class="icon-badge bg-primary bg-opacity-10 text-primary mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+            <i class="bi bi-bus-front-fill"></i>
+        </div>
+        <h4 class="fw-bold mb-1">Select Your Bus No</h4>
+        <p class="text-muted small mb-4">Choose your university bus from the list below to view live route and driver details.</p>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text bg-light border-end-0 text-primary fw-semibold">
+                <i class="bi bi-bus-front"></i>
+            </span>
+            <select id="busNoSelect" class="form-select form-select-lg border-start-0">
+                <option value="" selected disabled>-- Select Bus No --</option>
+                <option value="Bus 01">Bus 01 (ID: #1005)</option>
+                <option value="Bus 02">Bus 02 (ID: #1006)</option>
+                <option value="Bus 03">Bus 03 (ID: #1007)</option>
+                <option value="Bus 04">Bus 04 (ID: #1008)</option>
+                <option value="Bus 05">Bus 05 (ID: #1009)</option>
+                <option value="Bus 06">Bus 06 (ID: #1010)</option>
+                <option value="Bus 07">Bus 07 (ID: #1011)</option>
+                <option value="Bus 08">Bus 08 (ID: #1012)</option>
+            </select>
+        </div>
+
+        <div id="busInputError" class="text-danger small mb-3 d-none">Please select a bus number first.</div>
+
+        <button type="button" onclick="revealDashboard()" class="btn btn-primary w-100 fw-bold rounded-pill py-2 shadow-sm" style="background: linear-gradient(135deg, #4318ff 0%, #7551ff 100%); border: none;">
+            <i class="bi bi-arrow-right-circle-fill me-1"></i> View Bus Setup
+        </button>
+    </div>
+</div>
+
+<div id="mainDashboardSection" class="d-none">
+    <div class="modern-card mb-4 bg-primary text-white" style="background: linear-gradient(135deg, #4318ff 0%, #7551ff 100%);">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <span class="badge bg-white text-primary mb-2">Active Transit Pass</span>
+                <h3 class="fw-bold mb-1">Welcome to SmartRoute Campus</h3>
+                <p class="mb-0 opacity-75 small">Track your assigned university bus in real time and get instant route alerts.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="@Url.Action("Index", "BusAlert")" class="btn btn-warning text-dark fw-bold rounded-pill px-3 py-2 shadow-sm">
+                    <i class="bi bi-bell-fill me-1"></i> Alerts <span id="bannerAlertCount" class="badge bg-danger text-white ms-1 d-none">0</span>
+                </a>
+                <a href="/Tracking" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2 shadow-sm">
+                    <i class="bi bi-geo-alt-fill me-1"></i> Track My Bus Live
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="modern-card">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="icon-badge bg-primary bg-opacity-10 text-primary me-3"><i class="bi bi-bus-front"></i></div>
+                    <span class="text-muted small fw-semibold">Assigned Bus</span>
+                </div>
+                <h3 id="assignedBusText" class="fw-bold mb-0">Bus 01</h3>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="modern-card">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="icon-badge bg-success bg-opacity-10 text-success me-3"><i class="bi bi-clock-history"></i></div>
+                    <span class="text-muted small fw-semibold">Estimated Arrival</span>
+                </div>
+                <h3 id="etaText" class="fw-bold text-success mb-0">8 Minutes</h3>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="modern-card">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="icon-badge bg-info bg-opacity-10 text-info me-3"><i class="bi bi-person-badge"></i></div>
+                    <span class="text-muted small fw-semibold">Driver Name</span>
+                </div>
+                <h4 id="driverNameText" class="fw-bold mb-0">Muhammad Ali</h4>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="modern-card">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="icon-badge bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-telephone-fill"></i></div>
+                    <span class="text-muted small fw-semibold">Driver Contact</span>
+                </div>
+                <h4 id="driverPhoneText" class="fw-bold mb-0">0300-5101005</h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h6 class="fw-bold mb-1"><i class="bi bi-pin-map-fill text-danger me-2"></i>Current Live GPS Coordinates</h6>
+                <p id="gpsText" class="text-muted small mb-0 font-monospace">33.666, 73.048</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> GPS Signal Active
+                </span>
+                <button id="syncBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="syncBusData()">
+                    <i class="bi bi-arrow-repeat me-1"></i> Sync Now
+                </button>
+                <small id="syncStatus" class="text-muted">Auto-sync active</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card border-start border-4 border-warning" style="cursor: pointer;" onclick="window.location.href='@Url.Action("Index", "BusAlert")'">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-megaphone-fill text-warning me-2"></i>Campus Bus Alerts & Notifications</h6>
+            <a href="@Url.Action("Index", "BusAlert")" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All Alerts <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+        </div>
+        <div id="studentAlertsPreview" class="text-muted small">Loading latest alerts...</div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const buses = {
+            "Bus 01": { b: "Bus 01 (#1005)", d: "Muhammad Ali", p: "0300-5101005", e: "8 Minutes", g: "33.666, 73.048" },
+            "Bus 02": { b: "Bus 02 (#1006)", d: "Tariq Mehmood", p: "0300-5101006", e: "12 Minutes", g: "33.671, 73.052" },
+            "Bus 03": { b: "Bus 03 (#1007)", d: "Usman Khan", p: "0300-5101007", e: "5 Minutes", g: "33.662, 73.044" },
+            "Bus 04": { b: "Bus 04 (#1008)", d: "Bilal Ahmed", p: "0300-5101008", e: "15 Minutes", g: "33.680, 73.060" },
+            "Bus 05": { b: "Bus 05 (#1009)", d: "Rashid Minhas", p: "0300-5101009", e: "10 Minutes", g: "33.669, 73.050" },
+            "Bus 06": { b: "Bus 06 (#1010)", d: "Kamran Akmal", p: "0300-5101010", e: "7 Minutes", g: "33.664, 73.046" },
+            "Bus 07": { b: "Bus 07 (#1011)", d: "Zubair Ahmed", p: "0300-5101011", e: "18 Minutes", g: "33.685, 73.065" },
+            "Bus 08": { b: "Bus 08 (#1012)", d: "Faisal Iqbal", p: "0300-5101012", e: "9 Minutes", g: "33.668, 73.049" }
+        };
+        let currentBus = "";
+        let autoSyncTimer = null;
+
+        function setBus(k) {
+            const i = buses[k];
+            if (!i) return;
+            document.getElementById("assignedBusText").innerText = i.b;
+            document.getElementById("driverNameText").innerText = i.d;
+            document.getElementById("driverPhoneText").innerText = i.p;
+            document.getElementById("etaText").innerText = i.e;
+            document.getElementById("gpsText").innerText = i.g;
+        }
+
+        async function loadAlerts() {
+            const p = document.getElementById("studentAlertsPreview");
+            const b = document.getElementById("bannerAlertCount");
+            try {
+                const response = await fetch('@Url.Action("Index", "BusAlert")', { cache: "no-store" });
+                const html = await response.text();
+                const rows = Array.from(new DOMParser().parseFromString(html, 'text/html').querySelectorAll('table tbody tr'));
+
+                if (rows.length) {
+                    b.innerText = rows.length;
+                    b.classList.remove("d-none");
+                    p.innerHTML = rows.slice(0, 3).map(r =>
+                        `<div class="p-2 mb-1 bg-light rounded-3 text-dark"><i class="bi bi-bell-fill text-warning me-2"></i>${r.innerText.replace(/\s+/g, ' ').trim()}</div>`
+                    ).join('');
+                } else {
+                    b.classList.add("d-none");
+                    p.innerText = "No active bus alerts right now. Click here to open Alerts.";
+                }
+            } catch {
+                p.innerText = "Click here to open Campus Bus Alerts.";
+            }
+        }
+
+        async function syncBusData() {
+            if (!currentBus) return;
+            const statusEl = document.getElementById("syncStatus");
+            if (statusEl) statusEl.innerText = "Syncing...";
+
+            setBus(currentBus);
+            await loadAlerts();
+
+            if (statusEl) {
+                const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                statusEl.innerText = `Synced (${now})`;
+            }
+        }
+
+        function startAutoSync() {
+            if (autoSyncTimer) clearInterval(autoSyncTimer);
+            autoSyncTimer = setInterval(() => {
+                if (!document.hidden && currentBus) {
+                    syncBusData();
+                }
+            }, 10000); // Har 10 seconds baad khud sync karega
+        }
+
+        function revealDashboard() {
+            const val = document.getElementById("busNoSelect").value;
+            if (!buses[val]) {
+                document.getElementById("busInputError").classList.remove("d-none");
+                return;
+            }
+            document.getElementById("busInputError").classList.add("d-none");
+            currentBus = val;
+            setBus(val);
+            document.getElementById("busEntrySection").classList.add("d-none");
+            document.getElementById("mainDashboardSection").classList.remove("d-none");
+            syncBusData();
+            startAutoSync();
+        }
+    </script>
+}

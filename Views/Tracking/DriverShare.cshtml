@@ -1,0 +1,241 @@
+﻿@{
+    ViewData["Title"] = "Driver GPS Sharing";
+    int busId = ViewBag.BusId ?? 0;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Driver GPS Sharing</title>
+
+    <style>
+            body {
+                font-family: Arial;
+                background: #f1f5fb;
+                margin: 0;
+                padding: 25px;
+            }
+
+            .driver-card {
+                max-width: 430px;
+                margin: 50px auto;
+                padding: 30px;
+                background: white;
+                border-radius: 15px;
+                box-shadow: 0 4px 20px #0001;
+                text-align: center;
+            }
+
+            h2 {
+                color: #14264c;
+            }
+
+            .info {
+                background: #edf3ff;
+                padding: 15px;
+                border-radius: 9px;
+                margin: 20px 0;
+            }
+
+            button {
+                width: 100%;
+                padding: 14px;
+                margin-top: 12px;
+                border: none;
+                border-radius: 8px;
+                font-size: 16px;
+                cursor: pointer;
+            }
+
+            #startBtn {
+                background: #1769d2;
+                color: white;
+            }
+
+            #stopBtn {
+                background: #dc2626;
+                color: white;
+            }
+
+            button:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+            #status {
+                margin-top: 20px;
+                padding: 12px;
+                border-radius: 8px;
+                background: #f1f5f9;
+                color: #334155;
+                overflow-wrap: anywhere;
+            }
+    </style>
+</head>
+
+<body>
+
+    <div class="driver-card">
+
+        <h2>🚌 NUML Driver GPS</h2>
+
+        <div class="info">
+            <h3>Bus Number: @busId</h3>
+            <p>Share your current bus location with the university.</p>
+        </div>
+
+        <button id="startBtn" onclick="startSharing()">
+            Start GPS Sharing
+        </button>
+
+        <button id="stopBtn" onclick="stopSharing()" disabled>
+            Stop GPS Sharing
+        </button>
+
+        <div id="status">
+            GPS sharing not started.
+        </div>
+
+    </div>
+
+    <script>
+
+            const busId = @busId;
+
+            let watchId = null;
+            let sending = false;
+
+            const statusBox = document.getElementById("status");
+            const startBtn = document.getElementById("startBtn");
+            const stopBtn = document.getElementById("stopBtn");
+
+            function startSharing() {
+
+                if (!navigator.geolocation) {
+                    statusBox.innerText =
+                        "Your browser does not support GPS.";
+                    return;
+                }
+
+                if (!window.isSecureContext) {
+                    statusBox.innerText =
+                        "Please open this page using HTTPS.";
+                    return;
+                }
+
+                if (watchId !== null) {
+                    return;
+                }
+
+                statusBox.innerText =
+                    "Waiting for GPS permission...";
+
+                watchId = navigator.geolocation.watchPosition(
+                    sendLocation,
+                    gpsError,
+                    {
+                        enableHighAccuracy: true,
+                        maximumAge: 0,
+                        timeout: 20000
+                    }
+                );
+
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            }
+
+            async function sendLocation(position) {
+
+                if (sending) return;
+
+                sending = true;
+
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                statusBox.innerText =
+                    "GPS detected. Sending location...";
+
+                try {
+
+                    const data = new URLSearchParams();
+
+                    data.append("id", busId);
+                    data.append("latitude", latitude);
+                    data.append("longitude", longitude);
+
+                    const response = await fetch(
+                        '@Url.Content("~/Tracking/UpdateLocation")',
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type":
+                                    "application/x-www-form-urlencoded"
+                            },
+                            body: data
+                        }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error("Server error: " + response.status);
+                    }
+
+                    const result = await response.json();
+
+                    if (!result.success) {
+                        throw new Error(result.message || "Location not saved");
+                    }
+
+                    statusBox.innerText =
+                        "GPS Sharing Active\n" +
+                        "Latitude: " + latitude.toFixed(6) + "\n" +
+                        "Longitude: " + longitude.toFixed(6) + "\n" +
+                        "Last Updated: " + new Date().toLocaleTimeString();
+
+                }
+                catch (error) {
+
+                    statusBox.innerText =
+                        "Location save failed: " + error.message;
+
+                }
+                finally {
+                    sending = false;
+                }
+            }
+
+            function gpsError(error) {
+
+                const messages = {
+                    1: "Location permission denied. Allow location access.",
+                    2: "GPS position is unavailable.",
+                    3: "GPS request timed out."
+                };
+
+                statusBox.innerText =
+                    messages[error.code] || "GPS error occurred.";
+
+                if (error.code === 1) {
+                    stopSharing();
+                }
+            }
+
+            function stopSharing() {
+
+                if (watchId !== null) {
+                    navigator.geolocation.clearWatch(watchId);
+                    watchId = null;
+                }
+
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+
+                statusBox.innerText =
+                    "GPS sharing stopped.";
+            }
+
+    </script>
+
+</body>
+</html>

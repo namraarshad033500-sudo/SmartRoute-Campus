@@ -1,0 +1,37 @@
+﻿@model SmartRouteCampus.Models.BusRoute
+
+<div class="container mt-4">
+
+    <h2>Edit Route</h2>
+
+    <form asp-action="Edit" method="post">
+
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label asp-for="RouteName"></label>
+            <input asp-for="RouteName" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="StartPoint"></label>
+            <input asp-for="StartPoint" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="EndPoint"></label>
+            <input asp-for="EndPoint" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Stops"></label>
+            <textarea asp-for="Stops" class="form-control"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Update Route</button>
+
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+
+    </form>
+
+</div>

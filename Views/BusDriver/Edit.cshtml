@@ -1,0 +1,54 @@
+﻿@model SmartRouteCampus.Models.BusDriver
+
+@{
+    ViewData["Title"] = "Edit Driver";
+}
+
+<div class="container mt-4">
+
+    <h2>Edit Driver</h2>
+
+    <form asp-action="Edit" method="post">
+
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">
+                Driver Name
+            </label>
+            <input asp-for="Name" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="PhoneNo" class="form-label">
+                Phone Number
+            </label>
+            <input asp-for="PhoneNo" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="AssignedBusNumber" class="form-label">
+                Assigned Bus
+            </label>
+
+            <select asp-for="AssignedBusNumber"
+                    asp-items="ViewBag.BusList"
+                    class="form-select">
+                <option value="">-- Select a Bus --</option>
+            </select>
+
+            <span asp-validation-for="AssignedBusNumber"
+                  class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Update Driver
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Back
+        </a>
+
+    </form>
+
+</div>

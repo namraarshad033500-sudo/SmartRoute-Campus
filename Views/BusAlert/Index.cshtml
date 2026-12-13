@@ -1,0 +1,88 @@
+﻿@model IEnumerable<SmartRouteCampus.Models.BusAlert>
+
+@{
+    ViewData["Title"] = "Alerts & Notifications";
+}
+
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Bus Alerts & Notifications</h2>
+            <p class="text-muted mb-0">Manage and view alerts sent for drivers.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Create Alert
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <script>
+                // Jaise hi naya alert save ho, browser desktop notification popup trigger ho jaye
+                window.addEventListener("DOMContentLoaded", function () {
+                    if (Notification.permission === "granted") {
+                        new Notification("SmartRouteCampus - Driver Alert", {
+                            body: "@TempData["SuccessMessage"]",
+                        });
+                    } else if (Notification.permission !== "denied") {
+                        Notification.requestPermission().then(permission => {
+                            if (permission === "granted") {
+                                new Notification("SmartRouteCampus - Driver Alert", {
+                                    body: "@TempData["SuccessMessage"]",
+                                });
+                            }
+                        });
+                    }
+                });
+        </script>
+    }
+
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Driver ID</th>
+                        <th>Message</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>@item.DriverId</td>
+                                <td>@item.Message</td>
+                                <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No alerts found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Page load hone par browser notification ki permission maangna
+    document.addEventListener("DOMContentLoaded", function () {
+        if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+            Notification.requestPermission();
+        }
+    });
+</script>

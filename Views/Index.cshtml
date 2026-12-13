@@ -1,0 +1,216 @@
+﻿<script>
+    const map = L.map("map").setView([33.644130, 73.042189], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+    }).addTo(map);
+
+    let watchId = null;
+    let busMarkers = {};
+    let busData = {};
+    let activeRouteLayer = null;
+    let waypointMarkers = [];
+
+    const busSelect = document.getElementById("busSelect");
+    const statusBox = document.getElementById("status");
+
+    function hasValidLocation(bus) {
+        const lat = Number(bus.latitude);
+        const lng = Number(bus.longitude);
+        return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+    }
+
+    function makeBusPopup(bus) {
+        return `<div><strong>Bus: ${bus.busNumber}</strong><br>Capacity: ${bus.capacity}</div>`;
+    }
+
+    function clearRouteLayer() {
+        if (activeRouteLayer) {
+            map.removeLayer(activeRouteLayer);
+            activeRouteLayer = null;
+        }
+        waypointMarkers.forEach(m => map.removeLayer(m));
+        waypointMarkers = [];
+    }
+
+    async function drawBusRoute(busId) {
+        clearRouteLayer();
+        if (!busId) return;
+
+        try {
+            const response = await fetch(`/Tracking/GetBusAlternativeRoutes?busId=${encodeURIComponent(busId)}`, {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                statusBox.textContent = errText || "No route assigned to this bus.";
+                return;
+            }
+
+            const data = await response.json();
+
+            // Draw route geometry if available
+            const geometry = data?.routes?.[0]?.geometry;
+            if (geometry && geometry.coordinates && geometry.coordinates.length > 0) {
+                const latLngs = geometry.coordinates.map(c => [c[1], c[0]]);
+                activeRouteLayer = L.polyline(latLngs, {
+                    color: "#2563eb",
+                    weight: 5,
+                    opacity: 0.85
+                }).addTo(map);
+
+                map.fitBounds(activeRouteLayer.getBounds(), { padding: [30, 30] });
+            }
+
+            // Draw start / stop / end waypoints if available
+            if (Array.isArray(data.waypoints)) {
+                data.waypoints.forEach(wp => {
+                    const marker = L.circleMarker([wp.latitude, wp.longitude], {
+                        radius: 6,
+                        color: "#1e293b",
+                        fillColor: wp.type === "start" ? "#16a34a" : (wp.type === "end" ? "#dc2626" : "#f59e0b"),
+                        fillOpacity: 0.9,
+                        weight: 2
+                    }).addTo(map).bindPopup(`<strong>${wp.name}</strong> (${wp.type})`);
+
+                    waypointMarkers.push(marker);
+                });
+            }
+
+            if (data.routeName) {
+                statusBox.textContent = `Route loaded: ${data.routeName} (${data.startPoint} → ${data.endPoint})`;
+            }
+        } catch (err) {
+            console.error("Route load error:", err);
+        }
+    }
+
+    function updateSelectedBusInfo() {
+        const busId = busSelect.value;
+        const bus = busData[busId];
+        if (!bus) {
+            document.getElementById("infoBusNumber").textContent = "Not selected";
+            document.getElementById("infoCapacity").textContent = "--";
+            document.getElementById("infoLatitude").textContent = "--";
+            document.getElementById("infoLongitude").textContent = "--";
+            document.getElementById("infoGpsStatus").textContent = "Waiting for bus selection";
+            return;
+        }
+
+        document.getElementById("infoBusNumber").textContent = bus.busNumber ?? "--";
+        document.getElementById("infoCapacity").textContent = bus.capacity ?? "--";
+        if (hasValidLocation(bus)) {
+            document.getElementById("infoLatitude").textContent = Number(bus.latitude).toFixed(6);
+            document.getElementById("infoLongitude").textContent = Number(bus.longitude).toFixed(6);
+            document.getElementById("infoGpsStatus").innerHTML = "<span class='map-status-dot'></span>GPS location available";
+        } else {
+            document.getElementById("infoLatitude").textContent = "--";
+            document.getElementById("infoLongitude").textContent = "--";
+            document.getElementById("infoGpsStatus").textContent = "No GPS location saved";
+        }
+    }
+
+    async function refreshBuses() {
+        try {
+            const response = await fetch("/Tracking/GetLocations", { cache: "no-store" });
+            if (!response.ok) return;
+            const buses = await response.json();
+
+            buses.forEach(bus => {
+                const id = String(bus.id);
+                busData[id] = bus;
+                if (!hasValidLocation(bus)) return;
+
+                const position = [Number(bus.latitude), Number(bus.longitude)];
+                if (busMarkers[id]) {
+                    busMarkers[id].setLatLng(position);
+                    busMarkers[id].setPopupContent(makeBusPopup(bus));
+                } else {
+                    busMarkers[id] = L.marker(position).addTo(map).bindPopup(makeBusPopup(bus));
+                }
+            });
+            updateSelectedBusInfo();
+        } catch (error) {
+            console.error("Refresh error:", error);
+        }
+    }
+
+    function startTracking() {
+        if (!busSelect.value) {
+            alert("Please select a bus first.");
+            return;
+        }
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported.");
+            return;
+        }
+
+        statusBox.textContent = "Waiting for GPS permission...";
+        watchId = navigator.geolocation.watchPosition(async function (position) {
+            const busId = busSelect.value;
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            await fetch("/Tracking/UpdateLocation", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ id: busId, latitude: lat, longitude: lng })
+            });
+
+            statusBox.textContent = `GPS updated: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            refreshBuses();
+        }, function (error) {
+            statusBox.textContent = "GPS error: " + error.message;
+        }, { enableHighAccuracy: true });
+    }
+
+    function stopTracking() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        statusBox.textContent = "GPS tracking stopped.";
+    }
+
+    function locateSelectedBus() {
+        const busId = busSelect.value;
+        const bus = busData[busId];
+        if (!bus || !hasValidLocation(bus)) {
+            alert("Select a valid bus with GPS location (or click Start GPS Tracking).");
+            return;
+        }
+        map.setView([Number(bus.latitude), Number(bus.longitude)], 16);
+    }
+
+    function showAllBuses() {
+        clearRouteLayer();
+        refreshBuses();
+    }
+
+    function showMyLocation() {
+        navigator.geolocation.getCurrentPosition(pos => {
+            map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(map).bindPopup("You are here").openPopup();
+        });
+    }
+
+    busSelect.addEventListener("change", async function () {
+        updateSelectedBusInfo();
+        if (watchId !== null) {
+            stopTracking();
+        }
+        if (busSelect.value) {
+            await drawBusRoute(busSelect.value);
+            if (busData[busSelect.value] && hasValidLocation(busData[busSelect.value])) {
+                // Route fitBounds ke baad agar bus ki location bhi available ho toh marker visible rehta hai
+            }
+        } else {
+            clearRouteLayer();
+        }
+    });
+
+    refreshBuses();
+    setInterval(refreshBuses, 5000);
+</script>
